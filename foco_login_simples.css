@@ -207,6 +207,104 @@ footer p {
     font-size: 13px;
 }
 
+/* Mensagens de feedback do login */
+#mensagem.erro {
+    color: #991b1b;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+#mensagem.sucesso {
+    color: #166534;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+/* ==================== TELA DE RECUPERAÇÃO DE SENHA ==================== */
+.recuperacao-tela {
+    display: none;
+}
+
+.recuperacao-tela h2 {
+    color: var(--titulo);
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.recuperacao-tela > p {
+    line-height: 1.5;
+    color: var(--texto-escuro);
+    margin-bottom: 24px;
+    font-size: 15px;
+}
+
+#mensagem-recuperacao {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#mensagem-recuperacao.erro {
+    color: #991b1b;
+}
+
+#mensagem-recuperacao.sucesso {
+    color: #166534;
+}
+
+/* ==================== TELA DE CADASTRO ==================== */
+.cadastro-tela {
+    display: none;
+}
+
+.cadastro-tela h2 {
+    color: var(--titulo);
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.cadastro-tela > p {
+    line-height: 1.5;
+    color: var(--texto-escuro);
+    margin-bottom: 24px;
+    font-size: 15px;
+}
+
+#mensagem-cadastro {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#mensagem-cadastro.erro {
+    color: #991b1b;
+}
+
+#mensagem-cadastro.sucesso {
+    color: #166534;
+}
+
+.voltar-login {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--texto-escuro);
+}
+
+.voltar-login a {
+    color: var(--destaque);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.voltar-login a:hover {
+    text-decoration: underline;
+}
+
 @media (max-width: 600px) {
     main {
         width: 92%;

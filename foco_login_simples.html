@@ -25,9 +25,9 @@
 
             <form id="form-login">
                 <section class="campo">
-                    <label for="email">E-mail</label>
-                    <input type="email" id="email" name="email"
-                           placeholder="Digite seu e-mail" required>
+                    <label for="email">E-mail ou usuário</label>
+                    <input type="text" id="email" name="email"
+                           placeholder="Digite seu e-mail ou nome de usuário" required>
                 </section>
 
                 <section class="campo">
@@ -52,6 +52,72 @@
             <p class="cadastro">Ainda não tem uma conta? <a href="#cadastro" id="cadastro">Cadastre-se</a></p>
             <p class="aviso">Esta é uma tela de demonstração. Para validar contas, é necessário conectar um sistema de login.</p>
         </section>
+
+        <!-- Tela de cadastro (escondida por padrão) -->
+        <section id="cadastro-tela" class="cadastro-tela">
+            <h2>Criar conta</h2>
+            <p>Preencha os dados abaixo para criar sua conta de demonstração.</p>
+
+            <form id="form-cadastro" novalidate>
+                <section class="campo">
+                    <label for="cad-nome">Nome completo</label>
+                    <input type="text" id="cad-nome" name="nome" placeholder="Digite seu nome completo" required>
+                </section>
+
+                <section class="campo">
+                    <label for="cad-email">E-mail</label>
+                    <input type="email" id="cad-email" name="email" placeholder="Digite seu e-mail" required>
+                </section>
+
+                <section class="campo">
+                    <label for="cad-usuario">Nome de usuário</label>
+                    <input type="text" id="cad-usuario" name="usuario" placeholder="Escolha um nome de usuário" required>
+                </section>
+
+                <section class="campo">
+                    <label for="cad-senha">Senha</label>
+                    <input type="password" id="cad-senha" name="senha" placeholder="Crie uma senha" required>
+                </section>
+
+                <section class="campo">
+                    <label for="cad-confirma">Confirmação de senha</label>
+                    <input type="password" id="cad-confirma" name="confirmar-senha" placeholder="Confirme sua senha" required>
+                </section>
+
+                <button type="submit">Cadastrar conta</button>
+            </form>
+
+            <p id="mensagem-cadastro" role="status" aria-live="polite"></p>
+            <p class="voltar-login">Já tem conta? <a href="#" id="voltar-login">Voltar ao login</a></p>
+        </section>
+
+        <!-- Tela de recuperação de senha (escondida por padrão) -->
+        <section id="recuperacao-tela" class="recuperacao-tela">
+            <h2>Redefinir senha</h2>
+            <p>Informe seu e-mail cadastrado e crie uma nova senha.</p>
+
+            <form id="form-recuperacao" novalidate>
+                <section class="campo">
+                    <label for="rec-email">E-mail cadastrado</label>
+                    <input type="email" id="rec-email" name="email" placeholder="Digite seu e-mail" required>
+                </section>
+
+                <section class="campo">
+                    <label for="rec-senha">Nova senha</label>
+                    <input type="password" id="rec-senha" name="senha" placeholder="Digite a nova senha" required>
+                </section>
+
+                <section class="campo">
+                    <label for="rec-confirma">Confirme a nova senha</label>
+                    <input type="password" id="rec-confirma" name="confirmar-senha" placeholder="Confirme a nova senha" required>
+                </section>
+
+                <button type="submit">Redefinir senha</button>
+            </form>
+
+            <p id="mensagem-recuperacao" role="status" aria-live="polite"></p>
+            <p class="voltar-login">Voltar ao login? <a href="#" id="voltar-recuperacao">Clique aqui</a></p>
+        </section>
     </main>
 
     <footer>
@@ -60,32 +126,250 @@
 
     
 <script>
+  /* ==================== LOGIN ==================== */
   const formulario = document.querySelector("#form-login");
   const mensagem = document.querySelector("#mensagem");
 
   formulario.addEventListener("submit", function(evento) {
     evento.preventDefault();
+    mensagem.textContent = "";
+    mensagem.className = "";
 
-    // Verifica se os campos obrigatórios foram preenchidos
     if (!formulario.checkValidity()) {
       formulario.reportValidity();
       return;
     }
 
-    // Abre a página principal da plataforma
+    const loginValor = document.querySelector("#email").value.trim();
+    const senhaValor = document.querySelector("#senha").value;
+
+    // Consulta usuários cadastrados no localStorage
+    const usuarios = listarUsuarios();
+
+    // Busca por e-mail ou nome de usuário (não diferencia maiúsculas/minúsculas)
+    const usuarioEncontrado = usuarios.find(
+      u =>
+        u.email.toLowerCase() === loginValor.toLowerCase() ||
+        u.usuario.toLowerCase() === loginValor.toLowerCase()
+    );
+
+    if (!usuarioEncontrado) {
+      mensagem.textContent = "E-mail ou usuário não cadastrado.";
+      mensagem.className = "erro";
+      return;
+    }
+
+    // Conferir a senha informada com a senha cadastrada
+    if (usuarioEncontrado.senha !== senhaValor) {
+      mensagem.textContent = "Senha incorreta.";
+      mensagem.className = "erro";
+      return;
+    }
+
+    // Dados corretos: redireciona para a plataforma
     window.location.href = "foco_semantico.html";
   });
 
   document.querySelector("#recuperar").addEventListener("click", function(evento) {
     evento.preventDefault();
-    mensagem.textContent =
-      "A recuperação de senha precisa ser configurada no sistema.";
+    mensagem.textContent = "";
+    mostrarRecuperacao();
   });
 
-  document.querySelector("#cadastro").addEventListener("click", function(evento) {
+  /* ==================== RECUPERAÇÃO DE SENHA ==================== */
+  const telaRecuperacao = document.querySelector("#recuperacao-tela");
+  const formRecuperacao = document.querySelector("#form-recuperacao");
+  const mensagemRecuperacao = document.querySelector("#mensagem-recuperacao");
+  const linkVoltarRecuperacao = document.querySelector("#voltar-recuperacao");
+
+  // Exibe a tela de recuperação e esconde o login
+  function mostrarRecuperacao() {
+    telaLogin.style.display = "none";
+    telaRecuperacao.style.display = "block";
+    mensagem.textContent = "";
+    mensagemRecuperacao.textContent = "";
+    mensagemRecuperacao.className = "";
+    formRecuperacao.reset();
+  }
+
+  // Esconde a recuperação e exibe o login novamente
+  function esconderRecuperacao() {
+    telaRecuperacao.style.display = "none";
+    telaLogin.style.display = "block";
+    mensagemRecuperacao.textContent = "";
+    mensagemRecuperacao.className = "";
+  }
+
+  linkVoltarRecuperacao.addEventListener("click", function(evento) {
     evento.preventDefault();
-    mensagem.textContent =
-      "A página de cadastro pode ser criada separadamente.";
+    esconderRecuperacao();
+  });
+
+  formRecuperacao.addEventListener("submit", function(evento) {
+    evento.preventDefault();
+    mensagemRecuperacao.textContent = "";
+    mensagemRecuperacao.className = "";
+
+    const email = document.querySelector("#rec-email").value.trim();
+    const senha = document.querySelector("#rec-senha").value;
+    const confirma = document.querySelector("#rec-confirma").value;
+
+    // Validação: todos os campos preenchidos
+    if (!email || !senha || !confirma) {
+      mensagemRecuperacao.textContent = "Preencha todos os campos.";
+      mensagemRecuperacao.className = "erro";
+      return;
+    }
+
+    // Validação: senha e confirmação iguais
+    if (senha !== confirma) {
+      mensagemRecuperacao.textContent = "A senha e a confirmação não são iguais.";
+      mensagemRecuperacao.className = "erro";
+      return;
+    }
+
+    // Verifica se o e-mail está cadastrado
+    const usuarios = listarUsuarios();
+    const indiceUsuario = usuarios.findIndex(
+      u => u.email.toLowerCase() === email.toLowerCase()
+    );
+
+    if (indiceUsuario === -1) {
+      mensagemRecuperacao.textContent = "E-mail não cadastrado.";
+      mensagemRecuperacao.className = "erro";
+      return;
+    }
+
+    // Atualiza a senha do usuário no localStorage
+    usuarios[indiceUsuario].senha = senha;
+    salvarUsuarios(usuarios);
+
+    mensagemRecuperacao.textContent = "Senha redefinida com sucesso! Você já pode fazer login.";
+    mensagemRecuperacao.className = "sucesso";
+
+    formRecuperacao.reset();
+
+    // Volta ao login após curto intervalo
+    setTimeout(() => {
+      esconderRecuperacao();
+    }, 1500);
+  });
+
+  /* ==================== CADASTRO ==================== */
+  const linkCadastro = document.querySelector("#cadastro");
+  const telaCadastro = document.querySelector("#cadastro-tela");
+  const telaLogin = document.querySelector(".login");
+  const formCadastro = document.querySelector("#form-cadastro");
+  const mensagemCadastro = document.querySelector("#mensagem-cadastro");
+  const linkVoltar = document.querySelector("#voltar-login");
+
+  // Chave usada no localStorage (apenas dados de demonstração, sem senhas reais)
+  const LS_USUARIOS = "usuarios_foco_demo";
+
+  // Lê a lista de usuários cadastrados
+  function listarUsuarios() {
+    try {
+      const salvo = localStorage.getItem(LS_USUARIOS);
+      return salvo ? JSON.parse(salvo) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Salva a lista de usuários no localStorage
+  function salvarUsuarios(lista) {
+    localStorage.setItem(LS_USUARIOS, JSON.stringify(lista));
+  }
+
+  // Exibe o formulário de cadastro e esconde o login
+  function mostrarCadastro() {
+    telaLogin.style.display = "none";
+    telaCadastro.style.display = "block";
+    mensagemCadastro.textContent = "";
+    formCadastro.reset();
+  }
+
+  // Esconde o cadastro e exibe o login novamente
+  function mostrarLogin() {
+    telaCadastro.style.display = "none";
+    telaLogin.style.display = "block";
+    mensagem.textContent = "";
+    mensagemCadastro.textContent = "";
+  }
+
+  linkCadastro.addEventListener("click", function(evento) {
+    evento.preventDefault();
+    mostrarCadastro();
+  });
+
+  linkVoltar.addEventListener("click", function(evento) {
+    evento.preventDefault();
+    mostrarLogin();
+  });
+
+  formCadastro.addEventListener("submit", function(evento) {
+    evento.preventDefault();
+    mensagemCadastro.textContent = "";
+    mensagemCadastro.className = "";
+
+    const nome = document.querySelector("#cad-nome").value.trim();
+    const email = document.querySelector("#cad-email").value.trim();
+    const usuario = document.querySelector("#cad-usuario").value.trim();
+    const senha = document.querySelector("#cad-senha").value;
+    const confirma = document.querySelector("#cad-confirma").value;
+
+    // Validação: todos os campos obrigatórios
+    if (!nome || !email || !usuario || !senha || !confirma) {
+      mensagemCadastro.textContent = "Preencha todos os campos.";
+      mensagemCadastro.className = "erro";
+      return;
+    }
+
+    // Validação: formato de e-mail simples
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!emailValido) {
+      mensagemCadastro.textContent = "Digite um e-mail válido.";
+      mensagemCadastro.className = "erro";
+      return;
+    }
+
+    // Validação: senha e confirmação iguais
+    if (senha !== confirma) {
+      mensagemCadastro.textContent = "A senha e a confirmação não são iguais.";
+      mensagemCadastro.className = "erro";
+      return;
+    }
+
+    // Verifica duplicidade de e-mail ou usuário (sem armazenar senha real)
+    const usuarios = listarUsuarios();
+    const emailExiste = usuarios.some(u => u.email.toLowerCase() === email.toLowerCase());
+    const usuarioExiste = usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase());
+
+    if (emailExiste) {
+      mensagemCadastro.textContent = "Este e-mail já está cadastrado.";
+      mensagemCadastro.className = "erro";
+      return;
+    }
+
+    if (usuarioExiste) {
+      mensagemCadastro.textContent = "Este nome de usuário já está em uso.";
+      mensagemCadastro.className = "erro";
+      return;
+    }
+
+    // Cadastro: armazena e-mail, usuário e senha (dados de demonstração)
+    usuarios.push({ email, usuario, senha });
+    salvarUsuarios(usuarios);
+
+    mensagemCadastro.textContent = "Cadastro realizado com sucesso! Você já pode fazer login.";
+    mensagemCadastro.className = "sucesso";
+
+    formCadastro.reset();
+
+    // Volta ao login após curto intervalo para o usuário ler a mensagem
+    setTimeout(() => {
+      mostrarLogin();
+    }, 1500);
   });
 </script>
 

@@ -256,7 +256,6 @@ function renderizarCronograma() {
             <td style="font-size:14px; color:var(--texto-principal);">${a.inicio} - ${a.fim}</td>
             <td style="font-size:14px; font-weight:600; color:var(--titulo);">${a.disciplina}</td>
             <td style="font-size:14px;">
-                <button class="btn btn-secondary btn-sm" onclick="editarCronograma(${index})">Editar</button>
                 <button class="btn btn-danger btn-sm" onclick="removerCronograma(${index})">Excluir</button>
             </td>
         </tr>
@@ -279,19 +278,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            const editIndex = formCronograma.dataset.editIndex;
-            if (editIndex !== undefined && editIndex !== '') {
-                // Modo edição
-                estado.cronograma[parseInt(editIndex)] = { data, inicio, fim, disciplina };
-                delete formCronograma.dataset.editIndex;
-                const btnSubmit = formCronograma.querySelector('button[type="submit"]');
-                if (btnSubmit) btnSubmit.textContent = 'Adicionar';
-                mostrarMensagem('Atividade atualizada com sucesso!', 'sucesso');
-            } else {
-                // Modo adicionar
-                estado.cronograma.push({ data, inicio, fim, disciplina });
-                mostrarMensagem('Atividade adicionada com sucesso!', 'sucesso');
-            }
+            estado.cronograma.push({ data, inicio, fim, disciplina });
+            mostrarMensagem('Atividade adicionada com sucesso!', 'sucesso');
 
             salvarEstado();
             renderizarCronograma();
@@ -309,24 +297,6 @@ window.removerCronograma = function(index) {
         renderizarInicio();
         mostrarMensagem('Atividade removida.', 'sucesso');
     }
-};
-
-window.editarCronograma = function(index) {
-    const atividade = estado.cronograma[index];
-    document.getElementById('cron-data').value = atividade.data;
-    document.getElementById('cron-inicio').value = atividade.inicio;
-    document.getElementById('cron-fim').value = atividade.fim;
-    document.getElementById('cron-disciplina').value = atividade.disciplina;
-
-    // Marca índice de edição no formulário
-    document.getElementById('form-cronograma').dataset.editIndex = index;
-
-    // Muda o texto do botão de submit
-    const btnSubmit = document.getElementById('form-cronograma').querySelector('button[type="submit"]');
-    if (btnSubmit) btnSubmit.textContent = 'Salvar alterações';
-
-    // Scroll para o formulário
-    document.getElementById('form-cronograma').scrollIntoView({ behavior: 'smooth' });
 };
 
 // ==================== MATERIAIS ====================
@@ -482,84 +452,136 @@ window.iniciarSimulado = function(indice) {
 
     let questaoAtual = 0;
     let respostas = [];
+    let respostaConfirmada = false;
 
     const area = document.getElementById('area-simulado');
     const container = document.getElementById('simulado-pergunta-container');
-    const btnAnterior = document.getElementById('btn-anterior');
-    const btnProximo = document.getElementById('btn-proximo');
-    const btnFinalizar = document.getElementById('btn-finalizar');
     const resultado = document.getElementById('resultado-simulado');
 
     area.classList.remove('hidden');
     resultado.classList.add('hidden');
     resultado.innerHTML = '';
 
+    function bindBotoes() {
+        const btnConfirmar = document.getElementById('btn-confirmar');
+        const btnAnterior = document.getElementById('btn-anterior');
+        const btnProximo = document.getElementById('btn-proximo');
+        const btnFinalizar = document.getElementById('btn-finalizar');
+
+        if (btnConfirmar) {
+            btnConfirmar.onclick = function() {
+                const selecionado = document.querySelector(`input[name="q${simulado.id}"]:checked`);
+                if (!selecionado) {
+                    mostrarMensagem('Selecione uma alternativa antes de confirmar.', 'erro');
+                    return;
+                }
+                respostas[questaoAtual] = parseInt(selecionado.value);
+                respostaConfirmada = true;
+                renderQuestao();
+            };
+        }
+
+        if (btnAnterior) {
+            btnAnterior.onclick = function() {
+                if (questaoAtual > 0) {
+                    questaoAtual--;
+                    respostaConfirmada = false;
+                    renderQuestao();
+                }
+            };
+        }
+
+        if (btnProximo) {
+            btnProximo.onclick = function() {
+                if (questaoAtual < simulado.questoes.length - 1) {
+                    questaoAtual++;
+                    respostaConfirmada = false;
+                    renderQuestao();
+                }
+            };
+        }
+
+        if (btnFinalizar) {
+            btnFinalizar.onclick = function() {
+                if (respostas[questaoAtual] === undefined && !respostaConfirmada) {
+                    mostrarMensagem('Confirme a resposta da questão atual antes de finalizar.', 'erro');
+                    return;
+                }
+                if (respostas[questaoAtual] === undefined) {
+                    const selecionado = document.querySelector(`input[name="q${simulado.id}"]:checked`);
+                    if (selecionado) {
+                        respostas[questaoAtual] = parseInt(selecionado.value);
+                    } else {
+                        mostrarMensagem('Selecione uma alternativa antes de finalizar.', 'erro');
+                        return;
+                    }
+                }
+
+                let acertos = 0;
+                simulado.questoes.forEach((q, i) => {
+                    if (respostas[i] === q.correta) acertos++;
+                });
+
+                const resultadoObj = {
+                    simuladoId: simulado.id,
+                    simuladoTitulo: simulado.titulo,
+                    acertos,
+                    total: simulado.questoes.length,
+                    data: new Date().toISOString()
+                };
+                estado.resultadosSimulados.push(resultadoObj);
+                salvarEstado();
+
+                area.classList.add('hidden');
+                resultado.classList.remove('hidden');
+                const percentual = Math.round((acertos / simulado.questoes.length) * 100);
+                const erros = simulado.questoes.length - acertos;
+                resultado.innerHTML = `
+                    <div class="resultado-simulado">
+                        <h3>Simulado finalizado!</h3>
+                        <div class="pontuacao">${acertos} / ${simulado.questoes.length}</div>
+                        <p>Acertos: ${acertos} | Erros: ${erros}</p>
+                        <p>Taxa de acertos: ${percentual}%</p>
+                        <button class="btn btn-secondary" onclick="document.getElementById('area-simulado').classList.add('hidden'); renderizarProgresso();">Voltar</button>
+                    </div>
+                `;
+            };
+        }
+    }
+
     function renderQuestao() {
         const q = simulado.questoes[questaoAtual];
+        const jaRespondeu = respostas[questaoAtual] !== undefined;
+        const ehUltima = questaoAtual === simulado.questoes.length - 1;
+
         container.innerHTML = `
             <div class="questao">
                 <h4>Questão ${questaoAtual + 1} de ${simulado.questoes.length}</h4>
                 <p style="margin-bottom:16px; font-weight:600;">${q.pergunta}</p>
                 ${q.opcoes.map((op, i) => `
-                    <div class="opcao">
-                        <input type="radio" name="q${simulado.id}" id="op${i}" value="${i}" ${respostas[questaoAtual] === i ? 'checked' : ''} onchange="responderSimulado(${indice}, ${questaoAtual}, ${i})">
-                        <label for="op${i}">${op}</label>
+                    <div class="opcao" style="${respostaConfirmada ? 'opacity:0.6;' : ''}">
+                        <input type="radio" name="q${simulado.id}" id="op${i}" value="${i}" ${respostas[questaoAtual] === i ? 'checked' : ''} ${respostaConfirmada ? 'disabled' : ''} onchange="responderSimulado(${indice}, ${questaoAtual}, ${i})">
+                        <label for="op${i}" style="${respostaConfirmada ? 'cursor:default;' : ''}">${op}</label>
                     </div>
                 `).join('')}
+                ${respostaConfirmada && jaRespondeu ? `
+                    <div style="margin-top:12px; padding:10px; border-radius:6px; font-weight:600; font-size:14px; ${respostas[questaoAtual] === q.correta ? 'background:#dcfce7; color:#166534; border:1px solid #bbf7d0;' : 'background:#fee2e2; color:#991b1b; border:1px solid #fecaca;'}">
+                        ${respostas[questaoAtual] === q.correta ? '&#10003; Resposta correta!' : '&#10007; Resposta incorreta.'}
+                    </div>
+                ` : ''}
+                <div style="margin-top:16px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                    ${!respostaConfirmada ? `
+                        <button class="btn btn-secondary btn-sm" id="btn-confirmar" style="padding:6px 12px; font-size:13px;">Confirmar resposta</button>
+                    ` : ''}
+                    <button class="btn btn-secondary btn-sm" id="btn-anterior" style="${questaoAtual === 0 ? 'display:none;' : ''}${!respostaConfirmada && questaoAtual > 0 ? ' opacity:0.5; pointer-events:none;' : ''}">Anterior</button>
+                    <button class="btn btn-primary btn-sm" id="btn-proximo" style="${ehUltima ? 'display:none;' : ''}${!respostaConfirmada ? ' opacity:0.5; pointer-events:none;' : ''}">Próximo</button>
+                    <button class="btn btn-primary btn-sm" id="btn-finalizar" style="${!ehUltima ? 'display:none;' : ''}${!respostaConfirmada ? ' opacity:0.5; pointer-events:none;' : ''}">Finalizar</button>
+                </div>
             </div>
         `;
 
-        btnAnterior.style.display = questaoAtual === 0 ? 'none' : 'inline-block';
-        btnProximo.style.display = questaoAtual === simulado.questoes.length - 1 ? 'none' : 'inline-block';
-        btnFinalizar.style.display = questaoAtual === simulado.questoes.length - 1 ? 'inline-block' : 'none';
+        bindBotoes();
     }
-
-    window.responderSimulado = function(simIdx, qIdx, opIdx) {
-        respostas[qIdx] = opIdx;
-    };
-
-    btnAnterior.onclick = function() {
-        if (questaoAtual > 0) {
-            questaoAtual--;
-            renderQuestao();
-        }
-    };
-
-    btnProximo.onclick = function() {
-        if (questaoAtual < simulado.questoes.length - 1) {
-            questaoAtual++;
-            renderQuestao();
-        }
-    };
-
-    btnFinalizar.onclick = function() {
-        let acertos = 0;
-        simulado.questoes.forEach((q, i) => {
-            if (respostas[i] === q.correta) acertos++;
-        });
-
-        const resultadoObj = {
-            simuladoId: simulado.id,
-            simuladoTitulo: simulado.titulo,
-            acertos,
-            total: simulado.questoes.length,
-            data: new Date().toISOString()
-        };
-        estado.resultadosSimulados.push(resultadoObj);
-        salvarEstado();
-
-        area.classList.add('hidden');
-        resultado.classList.remove('hidden');
-        const percentual = Math.round((acertos / simulado.questoes.length) * 100);
-        resultado.innerHTML = `
-            <div class="resultado-simulado">
-                <h3>Simulado finalizado!</h3>
-                <div class="pontuacao">${acertos} / ${simulado.questoes.length}</div>
-                <p>Taxa de acertos: ${percentual}%</p>
-                <button class="btn btn-secondary" onclick="document.getElementById('area-simulado').classList.add('hidden'); renderizarProgresso();">Voltar</button>
-            </div>
-        `;
-    };
 
     renderQuestao();
     window.scrollTo({ top: 0, behavior: 'smooth' });
